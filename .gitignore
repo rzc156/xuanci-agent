@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# PyInstaller / 打包产物
+*.spec
+build/
+dist/
+release/
+
+# 本地配置、历史与日志（可能包含个人信息）
+config.json
+history.jsonl
+*.log
+.env
+.env.*
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store
