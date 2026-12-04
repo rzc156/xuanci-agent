@@ -3,6 +3,12 @@
 选中文字后按下快捷键，在鼠标附近弹出一个悬浮窗，用 AI 解释这段内容；可以继续追问、固定窗口，也可以随时复制答案。
 程序常驻系统托盘，平时不占屏幕，只在你按快捷键时出现。
 
+## 下载
+
+- [最新版本（GitHub Releases）](https://github.com/rzc156/xuanci-agent/releases/latest)
+  - `XuanCiAgent-Windows.zip`（推荐）：解压后双击 `划词助手.exe`，免安装
+  - `XuanCiAgent.exe`：单文件版本，直接双击运行
+
 ## 直接使用（推荐，免安装）
 
 1. 解压后双击 **`划词助手.exe`**。不需要安装 Python，也不需要额外的运行库。
