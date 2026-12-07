@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import ctypes
-import ctypes.wintypes as wt
 import re
+import sys
 import tkinter as tk
 import tkinter.font as tkfont
 import webbrowser
 
 import mathfmt
 from mathview import split_inline_math
+import platform_util
+import x11
 
 # --------------------------------------------------------------------------- #
 # 配色
@@ -47,6 +49,12 @@ COLORS = {
 # DPI / 窗口
 # --------------------------------------------------------------------------- #
 def enable_dpi_awareness() -> None:
+    if platform_util.IS_LINUX:
+        return
+    try:
+        import ctypes.wintypes as wt  # noqa: F401
+    except Exception:
+        return
     try:
         # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
@@ -64,16 +72,30 @@ def enable_dpi_awareness() -> None:
         pass
 
 
-class RECT(ctypes.Structure):
-    _fields_ = [("left", wt.LONG), ("top", wt.LONG), ("right", wt.LONG), ("bottom", wt.LONG)]
+if sys.platform.startswith("win"):
+    import ctypes.wintypes as wt
 
+    class RECT(ctypes.Structure):
+        _fields_ = [("left", wt.LONG), ("top", wt.LONG),
+                    ("right", wt.LONG), ("bottom", wt.LONG)]
 
-class MONITORINFO(ctypes.Structure):
-    _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", RECT), ("rcWork", RECT), ("dwFlags", wt.DWORD)]
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", RECT),
+                    ("rcWork", RECT), ("dwFlags", wt.DWORD)]
+else:
+    class RECT(ctypes.Structure):
+        _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                    ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", ctypes.c_ulong), ("rcMonitor", RECT),
+                    ("rcWork", RECT), ("dwFlags", ctypes.c_ulong)]
 
 
 def workarea_at(x: int, y: int) -> tuple[int, int, int, int]:
     """返回鼠标所在显示器的可用工作区（物理像素）。"""
+    if platform_util.IS_LINUX:
+        return x11.workarea_at(x, y)
     try:
         user32 = ctypes.windll.user32
         user32.MonitorFromPoint.restype = wt.HMONITOR
@@ -96,6 +118,8 @@ def workarea_at(x: int, y: int) -> tuple[int, int, int, int]:
 
 def apply_round_corners(win: tk.Toplevel, radius: int = 2) -> None:
     """Win11 圆角（值 2 = round）。失败则忽略。"""
+    if platform_util.IS_LINUX:
+        return
     try:
         win.update_idletasks()
         hwnd = int(win.wm_frame(), 16)
@@ -109,6 +133,12 @@ def apply_round_corners(win: tk.Toplevel, radius: int = 2) -> None:
 
 def show_no_activate(win: tk.Toplevel) -> None:
     """显示窗口但不抢焦点。"""
+    if platform_util.IS_LINUX:
+        try:
+            win.deiconify()
+        except Exception:
+            pass
+        return
     try:
         win.update_idletasks()
         hwnd = int(win.wm_frame(), 16)
@@ -120,7 +150,14 @@ def show_no_activate(win: tk.Toplevel) -> None:
             pass
 
 
+def resize_cursor() -> str:
+    """右下角缩放光标：Windows 与 X11 的 Tk 光标名不同。"""
+    return "bottom_right_corner" if platform_util.IS_LINUX else "size_nw_se"
+
+
 def cursor_pos() -> tuple[int, int]:
+    if platform_util.IS_LINUX:
+        return x11.cursor_pos()
     try:
         pt = wt.POINT()
         ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
@@ -149,10 +186,26 @@ class Fonts:
                     return name
             return fallback
 
-        self.ui_family = pick("Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", fallback="Microsoft YaHei UI")
-        self.mono_family = pick("Cascadia Mono", "JetBrains Mono", "Consolas", fallback="Consolas")
-        self.math_family = pick("Cambria Math", "STIX Two Math", "Cambria",
-                                "Times New Roman", fallback="Georgia")
+        if platform_util.IS_LINUX:
+            self.ui_family = pick(
+                "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
+                "WenQuanYi Micro Hei", "WenQuanYi Zen Hei",
+                "Microsoft YaHei UI", "Microsoft YaHei", "DejaVu Sans",
+                fallback="DejaVu Sans")
+            self.mono_family = pick(
+                "Noto Sans Mono CJK SC", "Noto Sans Mono", "WenQuanYi Zen Hei Mono",
+                "WenQuanYi Micro Hei Mono", "Microsoft YaHei UI", "Microsoft YaHei",
+                "DejaVu Sans Mono", "Liberation Mono",
+                fallback="DejaVu Sans Mono")
+            self.math_family = pick(
+                "DejaVu Serif", "Noto Serif CJK SC", "Liberation Serif",
+                "FreeSerif", "Noto Serif",
+                fallback="DejaVu Serif")
+        else:
+            self.ui_family = pick("Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", fallback="Microsoft YaHei UI")
+            self.mono_family = pick("Cascadia Mono", "JetBrains Mono", "Consolas", fallback="Consolas")
+            self.math_family = pick("Cambria Math", "STIX Two Math", "Cambria",
+                                    "Times New Roman", fallback="Georgia")
         self.ui = tkfont.Font(root=root, family=self.ui_family, size=9)
         self.small = tkfont.Font(root=root, family=self.ui_family, size=8)
         self.title = tkfont.Font(root=root, family=self.ui_family, size=10, weight="bold")

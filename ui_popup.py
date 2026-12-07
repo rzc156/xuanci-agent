@@ -199,7 +199,7 @@ class PopupWindow:
         self.hint_label.pack(side="right")
 
         grip = tk.Label(inner, text="◢", bg=BG, fg="#4a5062", font=self.fonts.small,
-                        cursor="size_nw_se")
+                        cursor=theme.resize_cursor())
         grip.place(relx=1.0, rely=1.0, anchor="se", x=-int(4 * S), y=-int(2 * S))
         grip.bind("<ButtonPress-1>", self._resize_start_ev)
         grip.bind("<B1-Motion>", self._resize_move)

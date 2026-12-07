@@ -9,10 +9,14 @@ import sys
 from pathlib import Path
 
 import hotkeys as hotkeymod
+import platform_util
 
 APP_NAME = "XuanCiAgent"
 APP_TITLE = "划词助手"
-APP_DIR = Path(os.environ.get("APPDATA") or Path.home()) / APP_NAME
+if platform_util.IS_LINUX:
+    APP_DIR = platform_util.config_home() / "xuanci-agent"
+else:
+    APP_DIR = Path(os.environ.get("APPDATA") or Path.home()) / APP_NAME
 CONFIG_FILE = APP_DIR / "config.json"
 LOG_DIR = APP_DIR / "logs"
 
@@ -310,9 +314,11 @@ def resolve_api(cfg: dict) -> dict:
         if dpid:
             pid, mid = dpid, mid or dmid
     if pid not in providers:
+        hint = ("~/.config/opencode/opencode.json" if platform_util.IS_LINUX
+                else "%USERPROFILE%\\.config\\opencode\\opencode.json")
         raise ConfigError(
             "没有在 OpenCode 配置里找到可用的模型服务。\n"
-            "请确认 %USERPROFILE%\\.config\\opencode\\opencode.json 中配置了 providers，"
+            f"请确认 {hint} 中配置了 providers，"
             "或在设置里切换为「手动配置」。"
         )
     pdata = providers[pid]
@@ -336,13 +342,16 @@ def resolve_api(cfg: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# 开机自启（HKCU\...\Run）
+# 开机自启
 # --------------------------------------------------------------------------- #
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "XuanCiAgent"
+AUTOSTART_FILE = platform_util.config_home() / "autostart" / "xuanci-agent.desktop"
 
 
 def _launch_command() -> str:
+    if platform_util.IS_LINUX:
+        return platform_util.desktop_exec()
     if getattr(sys, "frozen", False):
         return f'"{Path(sys.executable).resolve()}"'
     exe = Path(sys.executable)
@@ -354,7 +363,34 @@ def _launch_command() -> str:
     return f'"{exe}" "{script}"'
 
 
+def _linux_desktop_entry() -> str:
+    return (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Version=1.0\n"
+        "Name=划词助手\n"
+        "Name[en]=XuanCi Agent\n"
+        "Comment=选中文字后按快捷键解释\n"
+        f"Exec={_launch_command()}\n"
+        "Terminal=false\n"
+        "X-GNOME-Autostart-enabled=true\n"
+        "StartupNotify=false\n"
+        "Categories=Utility;\n"
+    )
+
+
 def set_autostart(enabled: bool) -> None:
+    if platform_util.IS_LINUX:
+        try:
+            if enabled:
+                AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
+                AUTOSTART_FILE.write_text(_linux_desktop_entry(), encoding="utf-8")
+                os.chmod(AUTOSTART_FILE, 0o644)
+            else:
+                AUTOSTART_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
@@ -370,6 +406,8 @@ def set_autostart(enabled: bool) -> None:
 
 
 def is_autostart() -> bool:
+    if platform_util.IS_LINUX:
+        return AUTOSTART_FILE.exists()
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ) as key:

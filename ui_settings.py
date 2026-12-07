@@ -11,6 +11,7 @@ from tkinter import messagebox, ttk
 import ai
 import config as cfgmod
 import hotkeys as hotkeymod
+import platform_util
 import theme
 from theme import (ACCENT, BG, BORDER, ERROR, FAINT, MUTED, PANEL, PANEL_2,
                    TEAL, TEXT)
@@ -139,6 +140,7 @@ class SettingsWindow:
         self.used_files: list = []
         self._test_queue: queue.Queue = queue.Queue()
         self._testing = False
+        self._pause_btn: tk.Label | None = None
 
     # ------------------------------------------------------------------ #
     def open(self) -> None:
@@ -154,6 +156,7 @@ class SettingsWindow:
         self.cfg = copy.deepcopy(self.app.cfg)
         self._build()
         self._refresh_mode_state()
+        self._refresh_pause_button()
         self._poll_test_queue()
 
     # ------------------------------------------------------------------ #
@@ -384,9 +387,21 @@ class SettingsWindow:
             reset.bind("<Button-1>",
                        lambda e, a=action, v=var, en=entry: self._reset_hotkey(a, v, en))
         hk_grid.columnconfigure(1, weight=1)
+        if platform_util.IS_LINUX:
+            mode = getattr(getattr(self.app, "tray", None), "mode", "")
+            if mode == "gnome":
+                hk_hint = ("Wayland 下快捷键由 GNOME 托管，保存后会写入"
+                           "「系统设置 → 键盘 → 自定义快捷键」，可自行查看或调整。")
+            elif mode == "unsupported":
+                hk_hint = ("当前桌面不支持自动注册全局快捷键。可在系统设置的自定义快捷键里"
+                           "把命令设为「划词助手可执行文件 --explain-selection」等。")
+            else:
+                hk_hint = "X11 下快捷键全局生效；点进输入框直接按组合键即可修改。"
+            tk.Label(body, text=hk_hint, bg=BG, fg=FAINT, font=self.fonts.small,
+                     anchor="w", justify="left",
+                     wraplength=int(520 * S)).pack(fill="x", pady=(int(2 * S), 0))
 
-        # -------- 公式、图片与历史 --------
-        self._section(body, "公式、图片与历史")
+        # -------- 公式、图片与历史 --------        self._section(body, "公式、图片与历史")
         ui_cfg = self.cfg.get("ui") or {}
         image_cfg = self.cfg.get("image") or {}
         hist_cfg = self.cfg.get("history") or {}
@@ -478,8 +493,11 @@ class SettingsWindow:
         ).pack(side="left", padx=(int(6 * S), int(6 * S)))
         tk.Label(hist_row, text="条，超出后自动删除最旧的", bg=BG, fg=FAINT,
                  font=self.fonts.small).pack(side="left")
+        hist_hint = ("历史记录保存在本机配置目录，可点下方「历史记录」查看和继续追问。"
+                     if platform_util.IS_LINUX else
+                     "历史记录保存在本机配置目录，可在托盘菜单「历史记录…」中查看和继续追问。")
         tk.Label(
-            body, text="历史记录保存在本机配置目录，可在托盘菜单「历史记录…」中查看和继续追问。",
+            body, text=hist_hint,
             bg=BG, fg=FAINT, font=self.fonts.small, anchor="w", justify="left",
             wraplength=int(520 * S),
         ).pack(fill="x", pady=(int(3 * S), 0))
@@ -487,7 +505,9 @@ class SettingsWindow:
         # -------- 底部按钮 --------
         footer = tk.Frame(win, bg=BG, padx=int(20 * S), pady=int(12 * S))
         footer.pack(fill="x")
-        tk.Label(footer, text="快捷键可在上方「快捷键」区自定义", bg=BG,
+        hint = ("快捷键可在上方「快捷键」区自定义" if not platform_util.IS_LINUX
+                else "Linux 版没有托盘图标，这里可以暂停、看历史或退出")
+        tk.Label(footer, text=hint, bg=BG,
                  fg="#565d70", font=self.fonts.small).pack(side="left")
         save_btn = tk.Label(footer, text="保存并应用", bg=ACCENT, fg="#10131b",
                             font=self.fonts.ui, padx=int(16 * S), pady=int(6 * S),
@@ -498,6 +518,12 @@ class SettingsWindow:
                               padx=int(14 * S), pady=int(6 * S), cursor="hand2")
         cancel_btn.pack(side="right", padx=(0, int(8 * S)))
         cancel_btn.bind("<Button-1>", lambda e: self.close())
+
+        if platform_util.IS_LINUX:
+            self._pause_btn = self._footer_button(
+                footer, "暂停划词", self._toggle_capture, side="right")
+            self._footer_button(footer, "历史记录", self._open_history, side="right")
+            self._footer_button(footer, "退出", self._quit_app, side="right")
 
         self._setup_ttk()
         self._reload_provider_values()
@@ -532,6 +558,43 @@ class SettingsWindow:
         tk.Label(wrap, text=title, bg=BG, fg=TEAL, font=self.fonts.bold).pack(side="left")
         tk.Frame(wrap, bg="#2c3140", height=1).pack(side="left", fill="x", expand=True,
                                                       padx=(int(8 * S), 0), pady=(int(6 * S), 0))
+
+    def _footer_button(self, parent: tk.Widget, text: str, command,
+                       side: str = "right") -> tk.Label:
+        S = self.S
+        btn = tk.Label(parent, text=text, bg=PANEL_2, fg=TEXT, font=self.fonts.small,
+                       padx=int(10 * S), pady=int(6 * S), cursor="hand2")
+        btn.pack(side=side, padx=(0, int(6 * S)))
+        btn.bind("<Button-1>", lambda e: command())
+        return btn
+
+    def _toggle_capture(self) -> None:
+        try:
+            self.app.toggle_capture()
+        except Exception:
+            pass
+        self._refresh_pause_button()
+
+    def _refresh_pause_button(self) -> None:
+        if self._pause_btn is None:
+            return
+        try:
+            self._pause_btn.configure(
+                text="暂停划词" if self.app.capture_enabled else "启用划词")
+        except Exception:
+            pass
+
+    def _open_history(self) -> None:
+        try:
+            self.app.open_history()
+        except Exception:
+            pass
+
+    def _quit_app(self) -> None:
+        try:
+            self.app.quit()
+        except Exception:
+            pass
 
     def _labeled_entry(self, parent: tk.Widget, label: str, var: tk.StringVar) -> tk.Entry:
         S = self.S

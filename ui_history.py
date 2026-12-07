@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import datetime as dt
-import os
 import tkinter as tk
 from tkinter import messagebox
 
 import card
+import platform_util
 import theme
 from config import APP_TITLE
 from theme import (ACCENT, BG, BORDER, CHIP_BG, FAINT, MUTED, PANEL, PANEL_2,
@@ -462,6 +462,6 @@ class HistoryWindow:
 
 def open_cards_folder() -> None:
     try:
-        os.startfile(str(card.cards_dir()))
+        platform_util.open_path(card.cards_dir())
     except Exception:
         pass

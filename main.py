@@ -17,6 +17,8 @@ import card
 import config as cfgmod
 import history as histmod
 import hotkeys as hotkeymod
+import ipc
+import platform_util
 import theme
 from capture import SelectionCapture
 from config import APP_TITLE, ConfigError
@@ -34,6 +36,9 @@ log = logging.getLogger("xuanci")
 # 单实例
 # --------------------------------------------------------------------------- #
 def acquire_single_instance():
+    if platform_util.IS_LINUX:
+        # Linux 用 Unix socket 做单实例，见 main() 里的 ipc.send / CommandServer
+        return True
     try:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
@@ -52,6 +57,10 @@ def acquire_single_instance():
 
 
 def show_message(title: str, text: str) -> None:
+    if platform_util.IS_LINUX:
+        if not platform_util.notify(title, text):
+            print(f"{title}: {text}", file=sys.stderr)
+        return
     try:
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x40)
     except Exception:
@@ -107,32 +116,71 @@ class App:
             ignore_rects=self._ignore_rects,
         )
         self.tray = TrayIcon(
-            ico,
+            png if platform_util.IS_LINUX else ico,
             on_action=lambda action: self.queue.put(("tray", action)),
             get_enabled=lambda: self.capture_enabled,
             get_autostart=cfgmod.is_autostart,
             title=APP_TITLE,
             hotkeys=hotkeymod.from_config(cfg),
         )
+        self.command_server = None
+        if platform_util.IS_LINUX:
+            import capture_linux
+            capture_linux.set_main_thread_call(self._run_on_main)
+            capture_linux.set_root_getter(lambda: self.root)
         self._poll_job = None
 
     # ------------------------------------------------------------------ #
     def start(self) -> None:
+        if platform_util.IS_LINUX:
+            def _on_command(command: str) -> None:
+                log.info("收到命令：%s", command)
+                self.queue.put(("tray", command))
+
+            self.command_server = ipc.CommandServer(_on_command)
+            if not self.command_server.start():
+                log.warning("单实例 socket 未能启动，多开时快捷键可能冲突")
         if "--no-hook" not in sys.argv:
             if not self.capture.start():
                 log.warning("鼠标钩子未能启动，划词功能可能不可用")
         if "--no-tray" not in sys.argv:
             if not self.tray.start():
-                log.warning("托盘图标未能启动")
+                log.warning("全局快捷键未能启动")
         self.root.after(40, self._poll)
         self.root.after(400, self._maybe_first_run)
         if "--settings" in sys.argv:
             self.root.after(300, self.open_settings)
         if "--history" in sys.argv:
             self.root.after(300, self.open_history)
+        if "--explain-selection" in sys.argv:
+            self.root.after(600, self.explain_selection)
+        if "--explain-clipboard" in sys.argv:
+            self.root.after(600, self.explain_clipboard)
         if "--demo" in sys.argv:
             self.root.after(500, self._demo)
         self._update_tray_tooltip()
+
+    # ------------------------------------------------------------------ #
+    def _run_on_main(self, fn):
+        """把读取 X11 PRIMARY/CLIPBOARD 之类的 Tk 操作调度回主线程。"""
+        if threading.current_thread() is threading.main_thread():
+            return fn()
+        box: dict = {}
+        done = threading.Event()
+
+        def run():
+            try:
+                box["value"] = fn()
+            except Exception as exc:  # noqa: BLE001
+                box["error"] = exc
+            finally:
+                done.set()
+
+        self.queue.put(("call", run, done))
+        done.wait(2.5)
+        if "error" in box:
+            raise box["error"]
+        return box.get("value", "")
 
     def _demo(self) -> None:
         wa = theme.workarea_at(*theme.cursor_pos())
@@ -226,6 +274,12 @@ class App:
                         hk = hotkeymod.from_config(self.cfg)
                         self.tray.balloon("没有检测到选中的文字",
                                           f"先选中文字，再按 {hk['explain_selection']}。")
+                elif kind == "call":
+                    _, fn, done = event
+                    try:
+                        fn()
+                    finally:
+                        done.set()
         except queue.Empty:
             pass
         except Exception:
@@ -604,7 +658,7 @@ class App:
 
     def open_cards_folder(self) -> None:
         try:
-            os.startfile(str(card.cards_dir()))
+            platform_util.open_path(card.cards_dir())
         except Exception:
             log.exception("打开图片文件夹失败")
 
@@ -636,7 +690,7 @@ class App:
         self.capture.set_enabled(self.capture_enabled)
         self.tray.set_tooltip(self._tooltip_text())
         if not self.capture_enabled:
-            self.tray.balloon("已暂停划词", "右键托盘图标可重新启用。")
+            self.tray.balloon("已暂停划词", "可在设置窗口重新启用。")
         else:
             self.tray.balloon("已启用划词", "选中文字后按快捷键即可解释。")
 
@@ -752,6 +806,11 @@ class App:
         except Exception:
             pass
         try:
+            if self.command_server is not None:
+                self.command_server.stop()
+        except Exception:
+            pass
+        try:
             self.cancel_event.set()
         except Exception:
             pass
@@ -791,9 +850,15 @@ def setup_logging() -> None:
 
 def main() -> int:
     theme.enable_dpi_awareness()
+    if platform_util.IS_LINUX:
+        # 已有实例时，把命令转过去后立即退出（GNOME 自定义快捷键也走这里）。
+        if ipc.send(ipc.command_from_args(sys.argv)):
+            return 0
     mutex = acquire_single_instance()
     if mutex is False:
-        show_message(APP_TITLE, "划词助手已经在运行了。\n\n可以在系统托盘（右下角）找到它。")
+        show_message(APP_TITLE,
+                     "划词助手已经在运行了。\n\n"
+                     "可以在设置窗口或快捷键继续使用。")
         return 0
     setup_logging()
     log.info("启动，python=%s", sys.version.replace("\n", " "))

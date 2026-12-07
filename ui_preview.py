@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import math
-import os
 import tkinter as tk
 from pathlib import Path
 
 import card
+import platform_util
 import theme
 from theme import ACCENT, BG, BORDER, FAINT, MUTED, PANEL, TEXT
 
@@ -28,7 +28,7 @@ class ImagePreview:
             photo = tk.PhotoImage(file=str(path))
         except Exception:
             try:
-                os.startfile(str(path))
+                platform_util.open_path(path)
             except Exception:
                 pass
             return
@@ -95,7 +95,7 @@ class ImagePreview:
     @staticmethod
     def _open(path) -> None:
         try:
-            os.startfile(str(path))
+            platform_util.open_path(path)
         except Exception:
             pass
 

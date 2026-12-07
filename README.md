@@ -1,15 +1,16 @@
 # 划词助手
 
 选中文字后按下快捷键，在鼠标附近弹出一个悬浮窗，用 AI 解释这段内容；可以继续追问、固定窗口，也可以随时复制答案。
-程序常驻系统托盘，平时不占屏幕，只在你按快捷键时出现。
+Windows 版常驻系统托盘；Linux 版没有托盘，但快捷键同样全局生效，设置、历史、暂停和退出都在设置窗口里。程序平时不占屏幕，只在你按快捷键时出现。
 
 ## 下载
 
 - [最新版本（GitHub Releases）](https://github.com/rzc156/xuanci-agent/releases/latest)
-  - `XuanCiAgent-Windows.zip`（推荐）：解压后双击 `划词助手.exe`，免安装
-  - `XuanCiAgent.exe`：单文件版本，直接双击运行
+  - `XuanCiAgent-Windows.zip`（Windows 推荐）：解压后双击 `划词助手.exe`，免安装
+  - `XuanCiAgent.exe`（Windows 单文件）：直接双击运行
+  - `XuanCiAgent-Linux-x86_64.tar.gz`（Ubuntu / Linux）：解压后运行 `./install.sh` 或直接执行 `xuanci-agent`
 
-## 直接使用（推荐，免安装）
+## Windows 直接使用（推荐，免安装）
 
 1. 解压后双击 **`划词助手.exe`**。不需要安装 Python，也不需要额外的运行库。
 2. 第一次启动会自动读取 OpenCode 配置：
@@ -21,12 +22,56 @@
 > 如果 OpenCode 配置不可用，会自动打开设置窗口，让你手动填写接口地址、Key 和模型。
 > 如果 Windows 提示“已保护你的电脑”，点「更多信息 → 仍要运行」即可（程序没有购买代码签名证书）。
 
-## 从源码运行（开发/修改用）
+## Linux 直接使用（推荐，免安装）
+
+支持 Ubuntu 22.04 / 24.04 及大多数使用 GNOME 的 Linux 桌面，X11 和 Wayland 都可以。
+
+1. 解压 `XuanCiAgent-Linux-x86_64.tar.gz`，进入解压出的 `xuanci-agent-linux` 目录。
+2. 直接运行：
+   ```bash
+   chmod +x xuanci-agent
+   ./xuanci-agent
+   ```
+   也可以运行 `./install.sh` 安装到 `~/.local/share/xuanci-agent`，
+   并创建 `~/.local/bin/xuanci-agent` 命令和桌面菜单项。
+3. 第一次启动会自动读取 OpenCode 配置：
+   `~/.config/opencode/opencode.json`
+   （或 `$XDG_CONFIG_HOME/opencode/opencode.json`；读不到时会打开设置窗口让你手动填写）。
+4. 选中一段文字，按 `Ctrl+Alt+E` 试试。Linux 版读取的是 X11 的 PRIMARY 选区，
+   松开鼠标后不需要再按 `Ctrl+C`；`Ctrl+Alt+X` 仍然读取剪贴板。
+
+> Ubuntu 的 GNOME 默认使用 Wayland。此时程序会自动把三组快捷键写进
+> 「系统设置 → 键盘 → 自定义快捷键」，名称以「划词助手：」开头，可以自行查看或调整。
+> 如果快捷键没有生效，请确认系统设置里没有同名的快捷键冲突，或在设置窗口里换一组组合键后保存。
+>
+> 导出图片卡片时会尝试把 PNG 写入剪贴板：Wayland 需要安装 `wl-clipboard`，X11 需要安装 `xclip`
+> （`sudo apt install wl-clipboard` 或 `sudo apt install xclip`）。没有安装时会提示，但图片仍会正常保存。
+
+## Windows 从源码运行（开发/修改用）
 
 1. 安装 **Python 3.10+**（开发环境为 Python 3.14），并加入 PATH。
 2. 确保 OpenCode 的配置文件存在且可正常使用（路径同上）。
 3. 双击 **`启动（无控制台）.vbs`**（推荐，完全无窗口），或双击 **`启动.bat`**。
 4. 修改代码后如需重新打包 exe，运行 `python build_release.py`（需要先 `pip install pyinstaller`）。
+
+## Linux 从源码运行（开发/修改用）
+
+1. 安装 Python 3.10+ 和 Tk：
+   ```bash
+   sudo apt install python3 python3-tk
+   ```
+2. 确保 OpenCode 的配置文件存在且可正常使用：`~/.config/opencode/opencode.json`。
+3. 在源码目录运行：
+   ```bash
+   python3 main.py
+   ```
+   常用的调试参数：`--settings` 直接打开设置，`--demo` 用示例文字弹窗，`--no-hook` 不启用鼠标选区监听。
+4. 打包 Linux 单文件版本：
+   ```bash
+   python3 -m pip install pyinstaller
+   python3 build_linux.py
+   ```
+   产物在 `release/XuanCiAgent-Linux-x86_64.tar.gz`。
 
 
 ## 怎么用
@@ -48,11 +93,14 @@
 | 弹窗获得焦点后按 `Esc` | 关闭弹窗 |
 | 拖动标题栏 | 移动弹窗位置 |
 | 拖动右下角 `◢` | 调整弹窗大小（会自动记住） |
-| 托盘图标右键 | 暂停划词、解释剪贴板、设置、开机自启、退出 |
-| 托盘图标双击 | 打开设置 |
+| 托盘图标右键 | 暂停划词、解释剪贴板、设置、开机自启、退出（仅 Windows） |
+| 托盘图标双击 | 打开设置（仅 Windows） |
+| 设置窗口底部按钮 | 暂停 / 启用划词、历史记录、退出（仅 Linux） |
+| Linux 选中文字后按快捷键 | 直接读取 PRIMARY 选区，不需要先按 `Ctrl+C` |
 
 > 快捷键都可以改：设置 →「快捷键」，点进输入框后直接按新的组合键即可。
 > 如果录入了重复的组合键，保存时会提示。
+> Linux Wayland 下保存快捷键后会同步到 GNOME 的「自定义快捷键」，由系统负责触发。
 
 ## 设置说明
 
@@ -96,10 +144,20 @@
 
 ## 数据与日志
 
+Windows：
+
 - 配置：`%APPDATA%\XuanCiAgent\config.json`
 - 历史：`%APPDATA%\XuanCiAgent\history.jsonl`
 - 图片：`图片\划词助手`（用户图片文件夹下）
 - 日志：`%APPDATA%\XuanCiAgent\logs\app.log`
+
+Linux（遵循 XDG 目录）：
+
+- 配置：`~/.config/xuanci-agent/config.json`
+- 历史：`~/.config/xuanci-agent/history.jsonl`
+- 图片：`~/图片/划词助手`（或 `xdg-user-dir PICTURES` 下的「划词助手」）
+- 日志：`~/.config/xuanci-agent/logs/app.log`
+- 开机自启：`~/.config/autostart/xuanci-agent.desktop`
 
 遇到问题先看日志。日志按 1MB 轮转，保留最近 3 份。
 
@@ -112,6 +170,13 @@
 - 如果刚刚点过弹窗或设置窗口，鼠标钩子会忽略这些区域，避免把窗口里的文字当成新选区。
 - 快捷键可能被其他程序占用：设置 →「快捷键」换一个组合键；日志里会记录注册失败的原因。
 - 托盘右键 →「暂停划词」如果被勾选，也会不响应；再点一次「启用划词」。
+- Linux 版：确认快捷键没有被 GNOME 系统设置里的其他自定义快捷键占用。X11 会话下日志会记录 `XGrabKey` 失败原因；Wayland 下请在「系统设置 → 键盘 → 自定义快捷键」里检查「划词助手：」开头的三项。
+
+**Linux 下选中文字后按快捷键没反应？**
+
+- Linux 读取的是 X11 PRIMARY 选区（鼠标选中后自动复制到主选区），不需要再按 `Ctrl+C`。如果应用本身不支持 PRIMARY 选区（少数 Electron / 终端程序），可以改用 `Ctrl+Alt+X` 解释剪贴板。
+- Wayland 下全局快捷键由 GNOME 托管，修改快捷键后请稍等一两秒再试；如果仍然无效，注销后重新登录。
+- 设置窗口底部可以暂停/启用划词、打开历史记录或退出程序；Linux 版没有托盘图标。
 
 **第一次回答很慢？**
 
@@ -130,46 +195,69 @@
 
 **想彻底退出？**
 
-托盘图标右键 →「退出」。之后开机自启也不会再生效（如果开启过，请在设置里取消）。
+Windows：托盘图标右键 →「退出」。Linux：打开设置 → 底部「退出」按钮。
+之后开机自启也不会再生效（如果开启过，请在设置里取消）。
 
 ## 技术细节
 
 - 纯 Python 标准库实现：`tkinter` + `ctypes`，不需要 `pip install` 任何依赖。
-- 划词捕获：按快捷键时模拟 `Ctrl+C` 读取当前选区，读取完成后会把剪贴板恢复成原来的内容（可在设置里关闭）；
-  可选的鼠标钩子（`WH_MOUSE_LL`）仍保留，用于手动开启的拖拽/双击自动弹出。
-- 全局快捷键使用 `RegisterHotKey` 注册，可在设置里自定义；录制快捷键时会暂时注销，避免抢占按键。
+- 划词捕获：
+  - Windows：按快捷键时模拟 `Ctrl+C` 读取当前选区，读取完成后会把剪贴板恢复成原来的内容（可在设置里关闭）；
+    可选的鼠标钩子（`WH_MOUSE_LL`）仍保留，用于手动开启的拖拽/双击自动弹出。
+  - Linux：读取 X11 的 PRIMARY 选区（Tk `selection_get`），不模拟 `Ctrl+C`，也不改动剪贴板；
+    拖拽/双击自动弹出同样通过 `XQueryPointer` 轮询实现。
+- 全局快捷键：
+  - Windows：`RegisterHotKey`。
+  - Linux X11：`XGrabKey`（`ctypes` 调用 libX11）。
+  - Linux Wayland + GNOME：通过 `gsettings` 安装 GNOME 自定义快捷键，按键由系统触发
+    单次命令（`--explain-selection` / `--explain-clipboard` / `--settings`），再经 Unix socket IPC
+    交给常驻实例。
 - 模型调用：OpenAI 兼容的 `/chat/completions` 流式接口（SSE），边生成边显示。
 - 公式排版：`mathfmt.py` 用纯标准库把 LaTeX 解析为绘制指令，`mathview.py` 在 Tk Canvas 上渲染；
-  导出图片时复用同一套排版结果，用 GDI 绘制并自行编码 PNG。
-- 图片卡片：`card.py` 通过 GDI 把 Markdown + 公式画到 DIB，再写成 PNG，同时可写入剪贴板（CF_DIB）。
+  导出图片时复用同一套排版结果，Windows 用 GDI 绘制，Linux 用 libcairo 绘制，再自行编码 PNG。
+- 图片卡片：`card.py` 按平台分发；`card_win.py` 使用 GDI，`card_linux.py` 使用 cairo。
+  Windows 下可直接写入剪贴板（CF_DIB）；Linux 下调用 `wl-copy` 或 `xclip`。
 - AI 配图：调用 OpenAI 兼容的 `/images/generations`，兼容 `b64_json` 和图片 URL 两种返回格式。
 - 历史：`history.py` 使用 JSONL 保存在本机配置目录，支持增删改查和条数上限。
-- 托盘图标与全局快捷键：直接调用 Windows API（`Shell_NotifyIconW`、`RegisterHotKey`）。
-- 单实例运行；重复启动会提示已在运行。
+- 托盘图标：Windows 直接调用 `Shell_NotifyIconW`；Ubuntu GNOME 不支持 XEmbed 托盘，
+  因此 Linux 版把暂停、历史、退出放到设置窗口底部，并用 `notify-send` 发送提示。
+- 单实例运行：Windows 用命名互斥量，Linux 用 Unix socket；重复启动会把命令转给已运行实例。
 
 ## 文件结构
 
 ```
 划词助手/
-├─ 划词助手.exe             # 打包后的免安装版本（release 目录中）
-├─ 启动.bat                # 从源码启动（会短暂出现控制台）
-├─ 启动（无控制台）.vbs    # 从源码启动（推荐，无窗口）
-├─ build_release.py         # 打包 exe 并生成 release/划词助手-Windows.zip
-├─ main.py                 # 程序入口、事件循环、问答流程
-├─ config.py               # 配置读写、OpenCode 配置解析、开机自启
-├─ ai.py                   # 流式 API 客户端
-├─ capture.py              # 鼠标钩子、Ctrl+C、剪贴板快照/恢复
-├─ tray.py                 # 托盘图标、菜单、全局快捷键
-├─ hotkeys.py              # 快捷键解析、格式化、默认值
-├─ ui_popup.py             # 悬浮解释窗
-├─ ui_settings.py          # 设置窗口
-├─ ui_history.py           # 解释历史窗口
-├─ ui_preview.py           # AI 示意图预览窗口
-├─ card.py                 # 图片卡片排版、PNG 导出、剪贴板
-├─ history.py              # 解释历史存取（JSONL）
-├─ mathfmt.py              # LaTeX 解析与排版
-├─ mathview.py             # Tk Canvas 公式渲染
-├─ theme.py                # 配色、字体、DPI、Markdown 渲染
-├─ icons.py                # 图标生成
-└─ assets/                 # 应用图标
+├─ 划词助手.exe             # Windows 打包后的免安装版本（release 目录中）
+├─ 启动.bat                # Windows 从源码启动（会短暂出现控制台）
+├─ 启动（无控制台）.vbs    # Windows 从源码启动（推荐，无窗口）
+├─ start-linux.sh           # Linux 从源码启动
+├─ build_release.py         # 打包 Windows exe，生成 release/划词助手-Windows.zip
+├─ build_linux.py           # 打包 Linux 单文件，生成 release/XuanCiAgent-Linux-x86_64.tar.gz
+├─ main.py                  # 程序入口、事件循环、问答流程
+├─ config.py                # 配置读写、OpenCode 配置解析、开机自启
+├─ ai.py                    # 流式 API 客户端
+├─ capture.py               # 划词捕获分发入口（Windows / Linux）
+├─ capture_win.py           # Windows 鼠标钩子、Ctrl+C、剪贴板快照/恢复
+├─ capture_linux.py         # Linux PRIMARY 选区、鼠标轮询
+├─ tray.py                  # 托盘与快捷键分发入口
+├─ tray_win.py              # Windows 托盘图标、菜单、RegisterHotKey
+├─ tray_linux.py            # Linux X11 / GNOME Wayland 快捷键与通知
+├─ x11.py                   # X11 ctypes 后端（光标、工作区、XGrabKey）
+├─ ipc.py                   # Linux Unix socket 单实例与命令转发
+├─ platform_util.py         # XDG 目录、通知、打开文件、启动命令
+├─ hotkeys.py               # 快捷键解析、格式化、默认值
+├─ ui_popup.py              # 悬浮解释窗
+├─ ui_settings.py           # 设置窗口
+├─ ui_history.py            # 解释历史窗口
+├─ ui_preview.py            # AI 示意图预览窗口
+├─ card.py                  # 图片卡片分发入口
+├─ card_base.py             # 平台无关的 Markdown / 公式排版与 PNG 编码
+├─ card_win.py              # Windows GDI 绘制与剪贴板
+├─ card_linux.py            # Linux cairo 绘制与 wl-copy / xclip
+├─ history.py               # 解释历史存取（JSONL）
+├─ mathfmt.py               # LaTeX 解析与排版
+├─ mathview.py              # Tk Canvas 公式渲染
+├─ theme.py                 # 配色、字体、DPI、Markdown 渲染
+├─ icons.py                 # 图标生成
+└─ assets/                  # 应用图标
 ```

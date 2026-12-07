@@ -2,6 +2,8 @@
 """全局快捷键的解析、格式化与默认值。"""
 from __future__ import annotations
 
+import sys
+
 MOD_ALT = 0x0001
 MOD_CONTROL = 0x0002
 MOD_SHIFT = 0x0004
@@ -22,6 +24,7 @@ MOD_NAMES = {
     "WIN": MOD_WIN,
     "WINDOWS": MOD_WIN,
     "META": MOD_WIN,
+    "SUPER": MOD_WIN,
 }
 
 _NAMED_KEYS = {
@@ -159,7 +162,7 @@ def normalize(text: str | None) -> str | None:
     if mods & MOD_SHIFT:
         names.append("Shift")
     if mods & MOD_WIN:
-        names.append("Win")
+        names.append("Super" if sys.platform.startswith("linux") else "Win")
     names.append(_key_name(code))
     return "+".join(names)
 
