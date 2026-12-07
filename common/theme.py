@@ -12,7 +12,11 @@ import webbrowser
 import mathfmt
 from mathview import split_inline_math
 import platform_util
-import x11
+
+try:
+    import x11
+except ImportError:  # Windows 上没有 Linux 的 X11 后端
+    x11 = None  # type: ignore[assignment]
 
 # --------------------------------------------------------------------------- #
 # 配色

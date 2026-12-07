@@ -13,6 +13,7 @@ import time
 import tkinter as tk
 
 import ai
+import capture
 import card
 import config as cfgmod
 import history as histmod
@@ -20,7 +21,6 @@ import hotkeys as hotkeymod
 import ipc
 import platform_util
 import theme
-from capture import SelectionCapture
 from config import APP_TITLE, ConfigError
 from icons import ensure_icons
 from tray import TrayIcon
@@ -109,7 +109,7 @@ class App:
 
         self.popup = PopupWindow(self)
         self.settings = SettingsWindow(self)
-        self.capture = SelectionCapture(
+        self.capture = capture.SelectionCapture(
             cfg_getter=lambda: self.cfg,
             on_text=lambda text, x, y: self.queue.put(("text", text, x, y)),
             on_click=lambda x, y: self.queue.put(("click", x, y)),
@@ -125,9 +125,8 @@ class App:
         )
         self.command_server = None
         if platform_util.IS_LINUX:
-            import capture_linux
-            capture_linux.set_main_thread_call(self._run_on_main)
-            capture_linux.set_root_getter(lambda: self.root)
+            capture.set_main_thread_call(self._run_on_main)
+            capture.set_root_getter(lambda: self.root)
         self._poll_job = None
 
     # ------------------------------------------------------------------ #

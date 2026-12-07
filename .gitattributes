@@ -1,0 +1,14 @@
+# 统一换行，避免 Windows 上检出的 shell 脚本带 CRLF
+* text=auto
+
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.desktop text eol=lf
+
+*.bat text eol=crlf
+*.vbs text eol=crlf
+
+*.ico binary
+*.png binary

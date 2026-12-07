@@ -10,7 +10,7 @@ from pathlib import Path
 if getattr(sys, "frozen", False):
     ASSETS = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent)) / "assets"
 else:
-    ASSETS = Path(__file__).resolve().parent / "assets"
+    ASSETS = Path(__file__).resolve().parent.parent / "assets"
 ICO_FILE = ASSETS / "app.ico"
 PNG_FILE = ASSETS / "app.png"
 

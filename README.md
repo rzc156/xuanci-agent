@@ -51,8 +51,9 @@ Windows 版常驻系统托盘；Linux 版没有托盘，但快捷键同样全局
 
 1. 安装 **Python 3.10+**（开发环境为 Python 3.14），并加入 PATH。
 2. 确保 OpenCode 的配置文件存在且可正常使用（路径同上）。
-3. 双击 **`启动（无控制台）.vbs`**（推荐，完全无窗口），或双击 **`启动.bat`**。
-4. 修改代码后如需重新打包 exe，运行 `python build_release.py`（需要先 `pip install pyinstaller`）。
+3. 双击 **`windows\启动（无控制台）.vbs`**（推荐，完全无窗口），或双击 **`windows\启动.bat`**；
+   也可以在仓库根目录运行 `python windows\run.py`。
+4. 修改代码后如需重新打包 exe，运行 `python windows\build.py`（需要先 `pip install pyinstaller`）。
 
 ## Linux 从源码运行（开发/修改用）
 
@@ -61,15 +62,15 @@ Windows 版常驻系统托盘；Linux 版没有托盘，但快捷键同样全局
    sudo apt install python3 python3-tk
    ```
 2. 确保 OpenCode 的配置文件存在且可正常使用：`~/.config/opencode/opencode.json`。
-3. 在源码目录运行：
+3. 在仓库根目录运行：
    ```bash
-   python3 main.py
+   python3 linux/run.py
    ```
-   常用的调试参数：`--settings` 直接打开设置，`--demo` 用示例文字弹窗，`--no-hook` 不启用鼠标选区监听。
+   也可以直接执行 `linux/start.sh`。常用的调试参数：`--settings` 直接打开设置，`--demo` 用示例文字弹窗，`--no-hook` 不启用鼠标选区监听。
 4. 打包 Linux 单文件版本：
    ```bash
    python3 -m pip install pyinstaller
-   python3 build_linux.py
+   python3 linux/build.py
    ```
    产物在 `release/XuanCiAgent-Linux-x86_64.tar.gz`。
 
@@ -215,7 +216,7 @@ Windows：托盘图标右键 →「退出」。Linux：打开设置 → 底部�
 - 模型调用：OpenAI 兼容的 `/chat/completions` 流式接口（SSE），边生成边显示。
 - 公式排版：`mathfmt.py` 用纯标准库把 LaTeX 解析为绘制指令，`mathview.py` 在 Tk Canvas 上渲染；
   导出图片时复用同一套排版结果，Windows 用 GDI 绘制，Linux 用 libcairo 绘制，再自行编码 PNG。
-- 图片卡片：`card.py` 按平台分发；`card_win.py` 使用 GDI，`card_linux.py` 使用 cairo。
+- 图片卡片：共用排版在 `common/card_base.py`；`windows/card.py` 使用 GDI，`linux/card.py` 使用 cairo。
   Windows 下可直接写入剪贴板（CF_DIB）；Linux 下调用 `wl-copy` 或 `xclip`。
 - AI 配图：调用 OpenAI 兼容的 `/images/generations`，兼容 `b64_json` 和图片 URL 两种返回格式。
 - 历史：`history.py` 使用 JSONL 保存在本机配置目录，支持增删改查和条数上限。
@@ -225,39 +226,43 @@ Windows：托盘图标右键 →「退出」。Linux：打开设置 → 底部�
 
 ## 文件结构
 
+源码按平台拆分：`common/` 放共用代码，`windows/` 与 `linux/` 只放各自平台的实现和启动脚本。
+
 ```
 划词助手/
-├─ 划词助手.exe             # Windows 打包后的免安装版本（release 目录中）
-├─ 启动.bat                # Windows 从源码启动（会短暂出现控制台）
-├─ 启动（无控制台）.vbs    # Windows 从源码启动（推荐，无窗口）
-├─ start-linux.sh           # Linux 从源码启动
-├─ build_release.py         # 打包 Windows exe，生成 release/划词助手-Windows.zip
-├─ build_linux.py           # 打包 Linux 单文件，生成 release/XuanCiAgent-Linux-x86_64.tar.gz
-├─ main.py                  # 程序入口、事件循环、问答流程
-├─ config.py                # 配置读写、OpenCode 配置解析、开机自启
-├─ ai.py                    # 流式 API 客户端
-├─ capture.py               # 划词捕获分发入口（Windows / Linux）
-├─ capture_win.py           # Windows 鼠标钩子、Ctrl+C、剪贴板快照/恢复
-├─ capture_linux.py         # Linux PRIMARY 选区、鼠标轮询
-├─ tray.py                  # 托盘与快捷键分发入口
-├─ tray_win.py              # Windows 托盘图标、菜单、RegisterHotKey
-├─ tray_linux.py            # Linux X11 / GNOME Wayland 快捷键与通知
-├─ x11.py                   # X11 ctypes 后端（光标、工作区、XGrabKey）
-├─ ipc.py                   # Linux Unix socket 单实例与命令转发
-├─ platform_util.py         # XDG 目录、通知、打开文件、启动命令
-├─ hotkeys.py               # 快捷键解析、格式化、默认值
-├─ ui_popup.py              # 悬浮解释窗
-├─ ui_settings.py           # 设置窗口
-├─ ui_history.py            # 解释历史窗口
-├─ ui_preview.py            # AI 示意图预览窗口
-├─ card.py                  # 图片卡片分发入口
-├─ card_base.py             # 平台无关的 Markdown / 公式排版与 PNG 编码
-├─ card_win.py              # Windows GDI 绘制与剪贴板
-├─ card_linux.py            # Linux cairo 绘制与 wl-copy / xclip
-├─ history.py               # 解释历史存取（JSONL）
-├─ mathfmt.py               # LaTeX 解析与排版
-├─ mathview.py              # Tk Canvas 公式渲染
-├─ theme.py                 # 配色、字体、DPI、Markdown 渲染
-├─ icons.py                 # 图标生成
-└─ assets/                  # 应用图标
+├─ README.md
+├─ assets/                     # 各平台共用的应用图标
+├─ common/                     # 各平台共用代码
+│  ├─ main.py                  # 程序入口、事件循环、问答流程
+│  ├─ config.py                # 配置读写、OpenCode 配置解析、开机自启
+│  ├─ ai.py                    # 流式 API 客户端
+│  ├─ ipc.py                   # Linux Unix socket 单实例（其他平台自动跳过）
+│  ├─ platform_util.py         # XDG 目录、通知、打开文件、启动命令
+│  ├─ hotkeys.py               # 快捷键解析、格式化、默认值
+│  ├─ ui_popup.py              # 悬浮解释窗
+│  ├─ ui_settings.py           # 设置窗口
+│  ├─ ui_history.py            # 解释历史窗口
+│  ├─ ui_preview.py            # AI 示意图预览窗口
+│  ├─ card_base.py             # 平台无关的 Markdown / 公式排版与 PNG 编码
+│  ├─ history.py               # 解释历史存取（JSONL）
+│  ├─ mathfmt.py               # LaTeX 解析与排版
+│  ├─ mathview.py              # Tk Canvas 公式渲染
+│  ├─ theme.py                 # 配色、字体、DPI、Markdown 渲染
+│  └─ icons.py                 # 图标生成
+├─ windows/                    # Windows 专用代码与启动脚本
+│  ├─ run.py                   # Windows 入口
+│  ├─ capture.py               # 鼠标钩子、Ctrl+C、剪贴板快照/恢复
+│  ├─ tray.py                  # 托盘图标、菜单、RegisterHotKey
+│  ├─ card.py                  # GDI 绘制与 CF_DIB 剪贴板
+│  ├─ build.py                 # 打包 Windows exe
+│  ├─ 启动.bat                 # 从源码启动（会短暂出现控制台）
+│  └─ 启动（无控制台）.vbs     # 从源码启动（推荐，无窗口）
+└─ linux/                      # Linux 专用代码与启动脚本
+   ├─ run.py                   # Linux 入口
+   ├─ capture.py               # PRIMARY 选区、鼠标轮询
+   ├─ tray.py                  # X11 / GNOME Wayland 快捷键与通知
+   ├─ card.py                  # cairo 绘制与 wl-copy / xclip
+   ├─ x11.py                   # X11 ctypes 后端（光标、工作区、XGrabKey）
+   ├─ build.py                 # 打包 Linux 单文件
+   └─ start.sh                 # 从源码启动
 ```

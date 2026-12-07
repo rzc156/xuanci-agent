@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """构建 Windows 免安装版，并生成可以直接发给别人的 zip。
 
-用法：
-    python build_release.py
+用法（在仓库根目录或 windows 目录运行均可）：
+    python windows/build.py
 
 产物：
     release/划词助手/划词助手.exe
@@ -10,13 +10,15 @@
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+ENTRY = ROOT / "windows" / "run.py"
 NAME = "XuanCiAgent"
 EXE = ROOT / "dist" / f"{NAME}.exe"
 RELEASE = ROOT / "release"
@@ -65,9 +67,11 @@ def build_exe() -> None:
         "--noconfirm", "--clean",
         "--onefile", "--windowed",
         "--name", NAME,
+        "--paths", str(ROOT / "common"),
+        "--paths", str(ROOT / "windows"),
         "--icon", str(ROOT / "assets" / "app.ico"),
-        "--add-data", "assets;assets",
-        str(ROOT / "main.py"),
+        "--add-data", f"{ROOT / 'assets'}{os.pathsep}assets",
+        str(ENTRY),
     ]
     print("正在打包 exe ...")
     subprocess.run(cmd, cwd=ROOT, check=True)

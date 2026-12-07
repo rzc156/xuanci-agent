@@ -3,7 +3,7 @@ Dim fso, sh, base, script
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 base = fso.GetParentFolderName(WScript.ScriptFullName)
-script = base & "\main.py"
+script = base & "\run.py"
 sh.CurrentDirectory = base
 On Error Resume Next
 sh.Run "pythonw """ & script & """", 0, False

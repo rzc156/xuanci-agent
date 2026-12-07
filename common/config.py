@@ -352,15 +352,7 @@ AUTOSTART_FILE = platform_util.config_home() / "autostart" / "xuanci-agent.deskt
 def _launch_command() -> str:
     if platform_util.IS_LINUX:
         return platform_util.desktop_exec()
-    if getattr(sys, "frozen", False):
-        return f'"{Path(sys.executable).resolve()}"'
-    exe = Path(sys.executable)
-    if exe.name.lower() == "python.exe":
-        pyw = exe.with_name("pythonw.exe")
-        if pyw.exists():
-            exe = pyw
-    script = Path(__file__).resolve().parent / "main.py"
-    return f'"{exe}" "{script}"'
+    return " ".join(f'"{arg}"' for arg in platform_util.launch_argv())
 
 
 def _linux_desktop_entry() -> str:

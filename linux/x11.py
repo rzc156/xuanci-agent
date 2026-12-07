@@ -2,7 +2,7 @@
 """Linux/X11 支持：光标与工作区查询、全局快捷键（XGrabKey）。
 
 不依赖第三方 Python 包，只用 ctypes 调用系统里的 libX11 / libXinerama。
-Wayland 会话下的全局快捷键由 tray_linux 通过 GNOME 自定义快捷键安装。
+Wayland 会话下的全局快捷键由 linux/tray.py 通过 GNOME 自定义快捷键安装。
 """
 from __future__ import annotations
 

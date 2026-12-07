@@ -121,6 +121,16 @@ def which(name: str) -> str | None:
 # --------------------------------------------------------------------------- #
 # 启动命令
 # --------------------------------------------------------------------------- #
+def entry_script() -> Path:
+    """源码运行时真正的入口脚本（用于开机自启 / 桌面快捷键）。"""
+    argv0 = Path(sys.argv[0] or "")
+    if argv0.suffix.lower() == ".py" and argv0.exists():
+        return argv0.resolve()
+    here = Path(__file__).resolve().parent
+    platform_dir = "windows" if IS_WINDOWS else "linux" if IS_LINUX else "common"
+    return here.parent / platform_dir / "run.py"
+
+
 def launch_argv() -> list[str]:
     """返回可用于自启动 / 桌面快捷键的启动命令（不含附加参数）。"""
     if getattr(sys, "frozen", False):
@@ -131,8 +141,7 @@ def launch_argv() -> list[str]:
             pyw = exe.with_name("pythonw.exe")
             if pyw.exists():
                 exe = pyw
-    script = Path(__file__).resolve().parent / "main.py"
-    return [str(exe), str(script)]
+    return [str(exe), str(entry_script())]
 
 
 def launch_command(*extra: str) -> str:

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """构建 Linux 免安装版（单文件），并生成 tar.gz。
 
-用法：
-    python3 build_linux.py
+用法（在仓库根目录或 linux 目录运行均可）：
+    python3 linux/build.py
 
 产物：
     release/xuanci-agent-linux/xuanci-agent
@@ -18,7 +18,8 @@ import sys
 import tarfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+ENTRY = ROOT / "linux" / "run.py"
 NAME = "xuanci-agent"
 BIN = ROOT / "dist" / NAME
 RELEASE = ROOT / "release"
@@ -111,7 +112,7 @@ def build_binary() -> None:
     except ImportError:
         raise SystemExit("缺少 PyInstaller，请先运行：python3 -m pip install pyinstaller")
     if not sys.platform.startswith("linux"):
-        raise SystemExit("build_linux.py 需要在 Linux 上运行（推荐在 Ubuntu 或 WSL Ubuntu 中）。")
+        raise SystemExit("linux/build.py 需要在 Linux 上运行（推荐在 Ubuntu 或 WSL Ubuntu 中）。")
     if not (ROOT / "assets" / "app.png").exists():
         raise SystemExit("缺少 assets/app.png")
     cmd = [
@@ -119,8 +120,10 @@ def build_binary() -> None:
         "--noconfirm", "--clean",
         "--onefile",
         "--name", NAME,
-        "--add-data", f"{ROOT / 'assets'}:assets",
-        str(ROOT / "main.py"),
+        "--paths", str(ROOT / "common"),
+        "--paths", str(ROOT / "linux"),
+        "--add-data", f"{ROOT / 'assets'}{os.pathsep}assets",
+        str(ENTRY),
     ]
     print("正在打包 Linux 单文件 ...")
     subprocess.run(cmd, cwd=ROOT, check=True)
