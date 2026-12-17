@@ -47,7 +47,7 @@ _NAMED_KEYSYMS = {
 
 
 def _gnome_binding(text: str | None) -> str | None:
-    """把 'Ctrl+Alt+E' 转成 GNOME 的 '<Control><Alt>e'。"""
+    """把 'Ctrl+E' 转成 GNOME 的 '<Control>e'。"""
     parsed = hotkeymod.parse(text)
     if not parsed:
         return None

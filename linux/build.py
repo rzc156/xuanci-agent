@@ -40,9 +40,9 @@ USAGE = """划词助手（Linux 免安装版）
        ~/.config/opencode/opencode.json
    如果读不到，会打开设置窗口，可以手动填写 Base URL、API Key 和模型名。
 
-3. 选中一段文字后按 Ctrl+Alt+E 解释；
-   Ctrl+Alt+X 解释剪贴板；
-   Ctrl+Alt+S 打开设置。
+3. 选中一段文字后按 Ctrl+E 解释；
+   Ctrl+X 解释剪贴板；
+   Ctrl+S 打开设置。
 
    Linux 版读取 X11 的 PRIMARY 选区，松开鼠标后不需要再按 Ctrl+C。
    Ubuntu GNOME Wayland 会把快捷键写入「系统设置 -> 键盘 -> 自定义快捷键」。

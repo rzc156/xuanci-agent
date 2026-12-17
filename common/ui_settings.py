@@ -18,7 +18,7 @@ from theme import (ACCENT, BG, BORDER, ERROR, FAINT, MUTED, PANEL, PANEL_2,
 
 
 class HotkeyEntry(tk.Entry):
-    """点击后直接按组合键录入，例如 Ctrl+Alt+E。"""
+    """点击后直接按组合键录入，例如 Ctrl+E。"""
 
     _MODIFIER_KEYS = {
         "Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R",

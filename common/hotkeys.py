@@ -11,9 +11,9 @@ MOD_WIN = 0x0008
 MOD_NOREPEAT = 0x4000
 
 DEFAULTS = {
-    "explain_selection": "Ctrl+Alt+E",
-    "explain_clipboard": "Ctrl+Alt+X",
-    "open_settings": "Ctrl+Alt+S",
+    "explain_selection": "Ctrl+E",
+    "explain_clipboard": "Ctrl+X",
+    "open_settings": "Ctrl+S",
 }
 
 MOD_NAMES = {
@@ -119,7 +119,7 @@ def _key_name(code: int) -> str:
 
 
 def parse(text: str | None) -> tuple[int, int] | None:
-    """把 'Ctrl+Alt+E' 解析为 (modifiers, virtual-key)，非法时返回 None。"""
+    """把 'Ctrl+E' 解析为 (modifiers, virtual-key)，非法时返回 None。"""
     if not isinstance(text, str) or not text.strip():
         return None
     parts = [p.strip() for p in text.replace(" ", "").split("+")]
@@ -149,7 +149,7 @@ def parse(text: str | None) -> tuple[int, int] | None:
 
 
 def normalize(text: str | None) -> str | None:
-    """返回规范写法（Ctrl+Alt+E）；非法时返回 None。"""
+    """返回规范写法（Ctrl+E）；非法时返回 None。"""
     parsed = parse(text)
     if not parsed:
         return None
